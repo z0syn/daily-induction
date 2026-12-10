@@ -2,6 +2,12 @@
 
 One new anesthesiology or critical care research article a day: found on PubMed, summarized, labeled by subspecialty, with a reading streak and an archive of past days.
 
+**Live:** https://z0syn.github.io/daily-induction/
+
+**On your phone:** open the link, then on iPhone tap Share → *Add to Home Screen*, or on Android tap ⋮ → *Add to Home screen* / *Install app*. It opens full-screen like an app.
+
+Every push to `main` rebuilds and redeploys the site through GitHub Actions (`.github/workflows/deploy.yml`).
+
 ## Run it
 
 ```powershell
