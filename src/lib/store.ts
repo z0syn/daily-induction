@@ -6,7 +6,7 @@ import { today } from "./dates";
 
 const KEY = "daily-induction:v1";
 
-const DEFAULT_SETTINGS: Settings = { anthropicApiKey: "", useClaude: false, focus: [] };
+const DEFAULT_SETTINGS: Settings = { anthropicApiKey: "", useClaude: false, focus: [], historicalCadence: "twice" };
 
 function fresh(): AppState {
   return { version: 1, startDate: today(), entries: {}, settings: { ...DEFAULT_SETTINGS } };

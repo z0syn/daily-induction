@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { buildQuery, links, parseArticles } from "./pubmed";
+import { buildQuery, links, parseArticles, sectionCategory } from "./pubmed";
 
 const XML = `<?xml version="1.0" ?>
 <PubmedArticleSet>
@@ -76,5 +76,21 @@ describe("buildQuery", () => {
     expect(q).toContain('"N Engl J Med"[ta]');
     expect(q).toContain('NOT ("editorial"[pt]');
     expect(q).toContain("hasabstract");
+  });
+});
+
+describe("sectionCategory", () => {
+  it("infers a category from the label when NLM hasn't assigned one", () => {
+    expect(sectionCategory("UNASSIGNED", "CONCLUSIONS AND RELEVANCE")).toBe("CONCLUSIONS");
+    expect(sectionCategory("UNASSIGNED", "DESIGN, SETTING, AND PARTICIPANTS")).toBe("METHODS");
+    expect(sectionCategory("UNASSIGNED", "MAIN OUTCOMES AND MEASURES")).toBe("METHODS");
+    expect(sectionCategory("UNASSIGNED", "IMPORTANCE")).toBe("BACKGROUND");
+    expect(sectionCategory(null, "Results")).toBe("RESULTS");
+  });
+
+  it("keeps NLM's category and leaves unknown labels alone", () => {
+    expect(sectionCategory("RESULTS", "Findings")).toBe("RESULTS");
+    expect(sectionCategory("UNASSIGNED", "TRIAL REGISTRATION")).toBe("UNASSIGNED");
+    expect(sectionCategory(null, null)).toBeNull();
   });
 });

@@ -1,13 +1,18 @@
 import { useMemo, useState } from "react";
-import type { DailyEntry } from "../lib/types";
+import type { DailyEntry, EntryKind } from "../lib/types";
 import type { DayStatus } from "../lib/streak";
 import { formatMonth, formatShort } from "../lib/dates";
 import { SUBSPECIALTY_NAMES } from "../lib/taxonomy";
-import { Chip } from "./Chips";
+import { LANDMARKS_BY_ID } from "../lib/landmarks";
+import { Chip, KindBadge } from "./Chips";
 import { Search, Star } from "./Icons";
 
 type GroupBy = "date" | "subspecialty" | "design" | "topic" | "population";
 type StatusFilter = "all" | "unread" | "read" | "saved";
+type KindFilter = "both" | EntryKind;
+
+const kindOf = (e: DailyEntry): EntryKind => e.kind ?? "recent";
+const landmarkName = (e: DailyEntry) => (e.landmarkId ? LANDMARKS_BY_ID[e.landmarkId]?.name : undefined);
 
 const GROUPS: { id: GroupBy; label: string }[] = [
   { id: "date", label: "Date" },
@@ -64,6 +69,8 @@ export function Archive({ entries, statuses }: { entries: DailyEntry[]; statuses
   const [query, setQuery] = useState("");
   const [groupBy, setGroupBy] = useState<GroupBy>("date");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [kind, setKind] = useState<KindFilter>("both");
+  const hasHistorical = entries.some((e) => kindOf(e) === "historical");
   const [subFilter, setSubFilter] = useState<string[]>([]);
 
   const subCounts = useMemo(() => {
@@ -78,10 +85,11 @@ export function Archive({ entries, statuses }: { entries: DailyEntry[]; statuses
       if (status === "unread" && e.readAt) return false;
       if (status === "read" && !e.readAt) return false;
       if (status === "saved" && !e.favorite) return false;
+      if (kind !== "both" && kindOf(e) !== kind) return false;
       if (subFilter.length && !e.labels.subspecialties.some((s) => subFilter.includes(s))) return false;
       if (!q) return true;
       const hay = [
-        e.article.title, e.article.journal, e.article.journalFull, e.note ?? "", e.summary.tldr,
+        e.article.title, e.article.journal, e.article.journalFull, e.note ?? "", e.summary.tldr, kindOf(e), landmarkName(e) ?? "",
         ...e.labels.subspecialties, e.labels.design, ...e.labels.topics, ...e.labels.drugs, ...e.labels.population,
         ...e.article.keywords,
       ]
@@ -89,7 +97,7 @@ export function Archive({ entries, statuses }: { entries: DailyEntry[]; statuses
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [entries, query, status, subFilter]);
+  }, [entries, query, status, kind, subFilter]);
 
   const groups = useMemo(() => {
     const m = new Map<string, DailyEntry[]>();
@@ -130,6 +138,25 @@ export function Archive({ entries, statuses }: { entries: DailyEntry[]; statuses
           ))}
         </div>
       </div>
+
+      {hasHistorical && (
+        <div className="toolbar">
+          <span className="toolbar-label">Type</span>
+          <div className="segmented" role="radiogroup" aria-label="Type">
+            {(
+              [
+                ["both", "Both"],
+                ["recent", "Recent"],
+                ["historical", "Historical"],
+              ] as [KindFilter, string][]
+            ).map(([id, label]) => (
+              <button key={id} role="radio" aria-checked={kind === id} onClick={() => setKind(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="toolbar">
         <span className="toolbar-label">Group by</span>
@@ -177,6 +204,8 @@ export function Archive({ entries, statuses }: { entries: DailyEntry[]; statuses
                     <span className="entry-main">
                       <span className="entry-title">{e.article.title}</span>
                       <span className="entry-sub">
+                        <KindBadge kind={kindOf(e)} />
+                        {landmarkName(e) && <span className="entry-landmark">{landmarkName(e)}</span>}
                         <Chip label={e.labels.subspecialties[0]} kind="primary" />
                         <span className="muted">{e.labels.design}</span>
                         <span className="muted">· {e.article.journal}</span>

@@ -95,6 +95,22 @@ export function parseArticles(xml: string): Article[] {
   return Array.from(doc.querySelectorAll("PubmedArticle")).map(parseArticle).filter((a): a is Article => !!a);
 }
 
+/**
+ * NLM's section category, or one inferred from the printed label. Brand-new records
+ * often arrive with every section marked UNASSIGNED (e.g. JAMA's "CONCLUSIONS AND RELEVANCE").
+ */
+export function sectionCategory(nlm: string | null, label: string | null): string | null {
+  if (nlm && nlm !== "UNASSIGNED") return nlm;
+  if (!label) return nlm;
+  const l = label.toLowerCase();
+  if (/conclu|interpretation|relevance|implication/.test(l)) return "CONCLUSIONS";
+  if (/result|finding/.test(l)) return "RESULTS";
+  if (/method|design|setting|participant|patients|intervention|measure|outcome|procedure|material/.test(l)) return "METHODS";
+  if (/objective|aim|purpose|question/.test(l)) return "OBJECTIVE";
+  if (/background|introduction|importance|context|rationale/.test(l)) return "BACKGROUND";
+  return nlm;
+}
+
 function parseArticle(node: Element): Article | null {
   const citation = node.querySelector("MedlineCitation");
   const article = citation?.querySelector("Article");
@@ -104,7 +120,7 @@ function parseArticle(node: Element): Article | null {
   const abstract: AbstractSection[] = Array.from(article.querySelectorAll("Abstract > AbstractText"))
     .map((el) => ({
       label: el.getAttribute("Label"),
-      category: el.getAttribute("NlmCategory"),
+      category: sectionCategory(el.getAttribute("NlmCategory"), el.getAttribute("Label")),
       text: text(el),
     }))
     .filter((s) => s.text);

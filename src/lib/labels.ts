@@ -160,7 +160,7 @@ const NUM = String.raw`(\d{1,3}(?:,\d{3})+|\d{1,3}(?:${SEP}\d{3})+|\d+)`;
 const FILLER = /^(years?|months?|weeks?|days?|hours?|h|min|minutes?|mg|ml|kg|cm|mm|%|of|in|from|with|at|to|and|or|per|more|than|each)$/i;
 const LEAD = /\b(total of|included|enrolled|analy[sz]ed|randomi[sz]ed|comprised|involving|recruited|studied)(\s+[a-z]+){0,2}\s*$/i;
 const SUBGROUP = /\b\d+\s+(studies|trials|rcts|cohorts),?\s*$/i;
-const SCREENED = /^[\s,]*(were |had been |was )?(screened|assessed|approached|eligible|excluded|invited|potentially)/i;
+const SCREENED = /^[\s,]*(were |had been |was )?(screened|assessed|approached|eligible|excluded|invited|potentially|born|delivered)/i;
 const SECTION_BONUS: Record<string, number> = { RESULTS: 1, METHODS: 0 };
 
 /**
@@ -191,6 +191,19 @@ export function sampleSize(a: Article, strict = false): number | undefined {
         bonus + (lead ? 3 : 0) + (first ? 1 : 0) - (SCREENED.test(after) ? 5 : 0) - (SUBGROUP.test(before) ? 3 : 0);
       first = false;
       if (!best || score > best.score) best = { n, score, lead };
+    }
+    // "3448 (mean age 38 weeks; 1987 [58%] males) were enrolled": the count comes before the verb.
+    if (!strict) {
+      const trailing = new RegExp(
+        String.raw`\b${NUM}(?:\s*\([^)]{0,160}\))?\s+(?:were|was)\s+(?:enrolled|included|randomi[sz]ed|analy[sz]ed|recruited)\b`,
+        "gi",
+      );
+      for (const m of text.matchAll(trailing)) {
+        const n = toNum(m[1]);
+        if (n < 5 || /^(19|20)\d\d$/.test(m[1])) continue;
+        const score = bonus + 3;
+        if (!best || score > best.score) best = { n, score, lead: true };
+      }
     }
     if (!best && !strict) {
       const eq = text.match(/\b[nN]\s?=\s?(\d{1,3}(?:,\d{3})+|\d+)\b/);

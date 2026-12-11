@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classify } from "./labels";
+import { classify, sampleSize } from "./labels";
 import { article, pediatricAirway, ratStudy, structuredRct, unstructuredCohort } from "./fixtures";
 
 describe("classify", () => {
@@ -122,5 +122,20 @@ describe("classify", () => {
       }),
     );
     expect(l.subspecialties[0]).toBe("Obstetric Anesthesia");
+  });
+});
+
+describe("sampleSize: counts before the verb", () => {
+  it("takes the enrolled count, not the births in the study period", () => {
+    const a = article({
+      abstract: [
+        {
+          label: "RESULTS",
+          category: "RESULTS",
+          text: "Among 52 310 infants born during the study period, 2210 (mean age, 3 days; 1200 [54%] male) were enrolled. The primary outcome occurred in 12% vs 14%.",
+        },
+      ],
+    });
+    expect(sampleSize(a)).toBe(2210);
   });
 });

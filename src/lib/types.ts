@@ -66,13 +66,22 @@ export interface Summary {
   bottomLine: string;
   whyItMatters?: string;
   limitations?: string[];
+  /** Claude summaries only; extractive practice notes are derived on display. */
+  practiceImplications?: string[];
   model?: string;
   createdAt: string;
 }
 
+/** "recent": a paper added to PubMed in the past week. "historical": a curated landmark trial. */
+export type EntryKind = "recent" | "historical";
+
 export interface DailyEntry {
   /** Local calendar date this article belongs to, YYYY-MM-DD. */
   date: string;
+  /** Missing on entries saved before historical days existed; treat as "recent". */
+  kind?: EntryKind;
+  /** For historical days: id into LANDMARKS. */
+  landmarkId?: string;
   article: Article;
   labels: Labels;
   summary: Summary;
@@ -91,7 +100,12 @@ export interface Settings {
   useClaude: boolean;
   /** Subspecialties to favour when picking the daily article. */
   focus: string[];
+  /** How often a day features a landmark trial instead of a recent paper. */
+  historicalCadence: HistoricalCadence;
 }
+
+/** off; weekly = Sundays; twice = Wednesdays and Sundays; alternate = every other day. */
+export type HistoricalCadence = "off" | "weekly" | "twice" | "alternate";
 
 export interface AppState {
   version: 1;

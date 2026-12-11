@@ -1,6 +1,6 @@
 # Daily Induction
 
-One new anesthesiology or critical care research article a day: found on PubMed, summarized, labeled by subspecialty, with a reading streak and an archive of past days.
+One anesthesiology or critical care article a day, either a **Recent** paper from the past week on PubMed or a **Historical** landmark trial worth knowing. Each one is summarized, labeled by subspecialty and comes with practice implications. Landmark trials also say how they have stood the test of time. There's a reading streak and an archive of past days.
 
 **Live:** https://z0syn.github.io/daily-induction/
 
@@ -31,7 +31,19 @@ Editorials, letters, comments, errata, case reports and retractions are excluded
 
 The query lives in `src/lib/pubmed.ts` and the journal lists in `src/lib/taxonomy.ts`.
 
-**Summaries.** Every article gets *key points* pulled directly from the abstract (question, design, strongest result sentences, conclusion): no API key, nothing invented. Optionally, add your own Anthropic API key in Settings and Claude (`claude-opus-5-5`) writes a structured summary of today's article (question, design, findings, why it matters, limitations); past days get a button to generate one. The key is stored only in your browser and sent only to api.anthropic.com. Expect a few cents per summary.
+**Historical days.** By default, Wednesdays and Sundays feature a landmark trial instead of a recent paper. Settings can change this to weekly, every other day, or off. The 48 trials, from ARMA and TRICC to PROSEVA, CRASH-2, POISE, GAS and REGAIN, are curated in `src/lib/landmarks.ts`. Each comes with:
+
+- *why it's a landmark*
+- *practice implications* as of today
+- a *test of time* verdict: Held up, Refined, Mixed or Overturned. A short account of what later trials found comes with it, with PubMed links to those trials.
+
+Every PubMed ID in that file was checked against PubMed. Historical days take the next trial not yet shown, with your subspecialty focus first. Once all 48 have been shown, every day is a recent paper.
+
+**Summaries.** Every article gets *key points* pulled directly from the abstract (question, design, strongest result sentences, conclusion): no API key, nothing invented. Optionally, add your own Anthropic API key in Settings and Claude (`claude-opus-5-5`) writes a structured summary of today's article (question, design, findings, why it matters, limitations, practice implications). Past days get a button to generate one. The key is stored only in your browser and sent only to api.anthropic.com.
+
+Cost: each summary sends roughly 1,000 input tokens and gets back roughly 600–2,000 output tokens (including thinking), about 2–5¢ at Opus 5.5 prices ($4 / $20 per million tokens). At one article a day that is about $1 a month. Summaries are saved, so reopening one is free.
+
+**Practice implications.** Historical days use the curated notes. For recent papers with a Claude summary, Claude writes them from the abstract. Without one, the app quotes the authors' own sentence about practice, if the abstract has one. It adds a rule of thumb for how much weight that kind of study can carry (`src/lib/practice.ts`).
 
 **Labels.** Rules in `src/lib/taxonomy.ts` and `src/lib/labels.ts` assign:
 
@@ -41,7 +53,7 @@ The query lives in `src/lib/pubmed.ts` and the journal lists in `src/lib/taxonom
 - topics (sepsis, ventilation/ARDS, delirium, transfusion, AKI, PONV, AI…) and drugs mentioned
 - sample size, when the abstract states it clearly
 
-The archive groups by date, subspecialty, design, topic or population, and filters by subspecialty, read state or saved.
+The archive groups by date, subspecialty, design, topic or population, and filters by Recent/Historical, subspecialty, read state or saved.
 
 **Streak.** A day counts when its article is marked read *on that day*. Reading an older day still counts toward your total ("read late") but not the streak. Every 7 days in a row earns a streak freeze (max 2), which automatically covers one missed day. Today never breaks a streak until it's over. Logic and tests: `src/lib/streak.ts`.
 
@@ -52,5 +64,6 @@ Everything (history, streak, notes, saved articles, settings) is stored in the b
 ## Caveats
 
 - Labels and key points are rule-based and sometimes wrong, especially for unusual abstracts.
+- The landmark notes reflect the evidence as of 2026; guidelines change.
 - AI summaries are generated from the abstract only and can contain errors.
 - Nothing here is medical advice; read the paper.

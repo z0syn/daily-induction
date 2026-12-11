@@ -29,6 +29,20 @@
   --chip-l-ink: 24%;
   --chip-l-line: 85%;
   --chip-s: 55%;
+
+  /* Recent / Historical badges and Test-of-time verdicts. Text labels carry the
+     meaning; color is a second cue. Each ink/background pair is >= 4.5:1. */
+  --hist-ink: #84540f;
+  --hist-bg: #fbf1df;
+  --hist-line: #ecd5ad;
+  --v-held-ink: #1c6e46;
+  --v-held-bg: #e2f3e9;
+  --v-refined-ink: #1d5a9e;
+  --v-refined-bg: #e4eefa;
+  --v-mixed-ink: #84540f;
+  --v-mixed-bg: #fbf1df;
+  --v-over-ink: #a8291f;
+  --v-over-bg: #fbe5e2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -59,6 +73,18 @@
     --chip-l-ink: 82%;
     --chip-l-line: 28%;
     --chip-s: 32%;
+
+    --hist-ink: #f0c987;
+    --hist-bg: #2e2414;
+    --hist-line: #4a3a20;
+    --v-held-ink: #84d9a9;
+    --v-held-bg: #12301f;
+    --v-refined-ink: #93bdf2;
+    --v-refined-bg: #14263d;
+    --v-mixed-ink: #f0c987;
+    --v-mixed-bg: #2e2414;
+    --v-over-ink: #ff9d96;
+    --v-over-bg: #3a1715;
   }
 }
 
@@ -573,6 +599,125 @@ button.chip.is-active {
   font-size: 12.5px;
   color: var(--ink-3);
 }
+.kind-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  border: 1px solid;
+}
+.kind-recent {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+}
+.kind-historical {
+  color: var(--hist-ink);
+  background: var(--hist-bg);
+  border-color: var(--hist-line);
+}
+.entry-landmark {
+  font-weight: 650;
+  color: var(--hist-ink);
+}
+
+.kicker {
+  margin: 4px 0 -8px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--hist-ink);
+}
+.landmark-why {
+  margin: 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--hist-line);
+  background: var(--hist-bg);
+  border-radius: 0 10px 10px 0;
+  line-height: 1.5;
+}
+
+.bullets {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  line-height: 1.55;
+}
+.bullets li + li {
+  margin-top: 8px;
+}
+
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.verdict-held-up {
+  color: var(--v-held-ink);
+  background: var(--v-held-bg);
+}
+.verdict-refined {
+  color: var(--v-refined-ink);
+  background: var(--v-refined-bg);
+}
+.verdict-mixed {
+  color: var(--v-mixed-ink);
+  background: var(--v-mixed-bg);
+}
+.verdict-overturned {
+  color: var(--v-over-ink);
+  background: var(--v-over-bg);
+}
+.verdict-text {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.test-of-time > p {
+  line-height: 1.6;
+}
+.subhead {
+  margin: 16px 0 8px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.later-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.later-list li {
+  display: grid;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+.later-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  text-decoration: none;
+}
+.later-list a:hover strong {
+  text-decoration: underline;
+}
+.later-list span {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
 .ai-note {
   margin: 0;
   font-size: 13.5px;

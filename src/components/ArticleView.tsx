@@ -4,7 +4,9 @@ import type { DayStatus } from "../lib/streak";
 import { formatLong } from "../lib/dates";
 import { links } from "../lib/pubmed";
 import { getState, markRead, updateEntry, useAppState } from "../lib/store";
-import { LabelRow } from "./Chips";
+import { LANDMARKS_BY_ID, VERDICT_TEXT, type Landmark } from "../lib/landmarks";
+import { practiceNotes } from "../lib/practice";
+import { KindBadge, LabelRow } from "./Chips";
 import { Check, ChevronLeft, ChevronRight, External, Sparkle, Star } from "./Icons";
 
 const STATUS_TEXT: Record<DayStatus, string> = {
@@ -75,6 +77,84 @@ function SummaryBody({ summary }: { summary: Summary }) {
   );
 }
 
+function PracticeImplications({ entry, summary, landmark }: { entry: DailyEntry; summary: Summary; landmark?: Landmark }) {
+  let body: React.ReactNode;
+  let note: string;
+  if (landmark) {
+    body = (
+      <ul className="bullets">
+        {landmark.implications.map((t, i) => (
+          <li key={i}>{t}</li>
+        ))}
+      </ul>
+    );
+    note = "Written for this app from later trials and current guidelines (as of 2026). Check your local protocols before applying it.";
+  } else if (summary.source === "claude" && summary.practiceImplications?.length) {
+    body = (
+      <ul className="bullets">
+        {summary.practiceImplications.map((t, i) => (
+          <li key={i}>{t}</li>
+        ))}
+      </ul>
+    );
+    note = "From Claude, based on the abstract only. It can be wrong; check the paper before acting on it.";
+  } else {
+    const notes = practiceNotes(entry.article, entry.labels);
+    body = (
+      <dl className="summary-list">
+        {notes.authorsSuggest && (
+          <>
+            <dt>Authors suggest</dt>
+            <dd>“{notes.authorsSuggest}”</dd>
+          </>
+        )}
+        <dt>Weight of evidence</dt>
+        <dd>{notes.weight}</dd>
+      </dl>
+    );
+    note = `${notes.authorsSuggest ? "The authors' sentence is quoted from the abstract. " : ""}The weight note is a general rule for this kind of study, not an appraisal of this paper.`;
+  }
+  return (
+    <section className="card practice" aria-labelledby="practice-heading">
+      <div className="summary-head">
+        <h2 id="practice-heading">Practice implications</h2>
+      </div>
+      {body}
+      <p className="fineprint">{note}</p>
+    </section>
+  );
+}
+
+function TestOfTime({ landmark }: { landmark: Landmark }) {
+  const slug = landmark.verdict.toLowerCase().replace(/\s+/g, "-");
+  return (
+    <section className="card test-of-time" aria-labelledby="tot-heading">
+      <div className="summary-head">
+        <h2 id="tot-heading">Test of time</h2>
+        <span className={`verdict verdict-${slug}`}>{landmark.verdict}</span>
+      </div>
+      <p className="verdict-text">{VERDICT_TEXT[landmark.verdict]}</p>
+      <p>{landmark.testOfTime}</p>
+      {landmark.later.length > 0 && (
+        <>
+          <h3 className="subhead">Related research</h3>
+          <ul className="later-list">
+            {[...landmark.later].sort((x, y) => x.year - y.year).map((l) => (
+              <li key={l.pmid}>
+                <a href={`https://pubmed.ncbi.nlm.nih.gov/${l.pmid}/`} target="_blank" rel="noreferrer">
+                  <strong>{l.name}</strong> ({l.year}) <External width={13} height={13} />
+                </a>
+                <span>{l.finding}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="fineprint">A summary of later evidence as of 2026, written for this app. Guidelines change; check current recommendations.</p>
+    </section>
+  );
+}
+
 export function ArticleView({
   entry,
   isToday,
@@ -92,6 +172,8 @@ export function ArticleView({
 }) {
   const { settings } = useAppState();
   const a = entry.article;
+  const kind = entry.kind ?? "recent";
+  const landmark = entry.landmarkId ? LANDMARKS_BY_ID[entry.landmarkId] : undefined;
   const canUseClaude = settings.useClaude && settings.anthropicApiKey.trim().length > 0;
   const [view, setView] = useState<"ai" | "extractive">(entry.aiSummary ? "ai" : "extractive");
   const [aiState, setAiState] = useState<{ loading: boolean; error?: string }>({ loading: false });
@@ -108,7 +190,8 @@ export function ArticleView({
     setAiState({ loading: true });
     try {
       const { claudeSummary } = await import("../lib/claude");
-      const summary = await claudeSummary(getState().settings.anthropicApiKey.trim(), a, entry.labels);
+      const context = landmark ? { name: landmark.name, year: landmark.year } : undefined;
+      const summary = await claudeSummary(getState().settings.anthropicApiKey.trim(), a, entry.labels, context);
       updateEntry(entry.date, { aiSummary: summary });
       setView("ai");
       setAiState({ loading: false });
@@ -139,6 +222,7 @@ export function ArticleView({
     <article className="article">
       <div className="article-top">
         <div className="eyebrow">
+          <KindBadge kind={kind} />
           <span>{isToday ? "Today's article" : formatLong(entry.date)}</span>
           {!isToday && <span className={`status-pill status-${status}`}>{STATUS_TEXT[status]}</span>}
         </div>
@@ -156,6 +240,11 @@ export function ArticleView({
 
       <LabelRow labels={entry.labels} />
 
+      {landmark && (
+        <p className="kicker">
+          {landmark.name} · {landmark.year}
+        </p>
+      )}
       <h1 className="article-title">{a.title}</h1>
       <p className="article-meta">
         <span className="journal">{a.journalFull || a.journal}</span>
@@ -178,6 +267,12 @@ export function ArticleView({
           </a>
         )}
       </div>
+
+      {landmark && (
+        <p className="landmark-why">
+          <strong>Why it's a landmark:</strong> {landmark.why}
+        </p>
+      )}
 
       <section className="card summary" aria-labelledby="summary-heading">
         <div className="summary-head">
@@ -206,6 +301,10 @@ export function ArticleView({
             : "Key points are sentences taken directly from the published abstract."}
         </p>
       </section>
+
+      <PracticeImplications entry={entry} summary={summary} landmark={landmark} />
+
+      {landmark && <TestOfTime landmark={landmark} />}
 
       <details className="card abstract">
         <summary>Full abstract</summary>

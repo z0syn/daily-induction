@@ -16,15 +16,32 @@ const AiSummary = z.object({
   bottom_line: z.string().describe("What the authors conclude, in 1-2 sentences."),
   why_it_matters: z.string().describe("1-2 sentences on how this could affect anesthesia or ICU practice."),
   limitations: z.array(z.string()).describe("1-3 limitations evident from the abstract (design, size, generalizability)."),
+  practice_implications: z
+    .array(z.string())
+    .describe(
+      "1-3 bullets on what a clinician could reasonably do differently because of this study alone, scaled to the strength of its design. Say plainly when it should not change practice yet.",
+    ),
 });
 
 const SYSTEM = `You summarize new anesthesiology and critical care research for busy clinicians (attendings, fellows, residents, CRNAs).
 Work only from the title and abstract you are given. Do not add numbers, outcomes or claims that are not in the abstract; when something is not reported, say "not reported in the abstract".
 Be precise and plain: keep effect sizes, confidence intervals and p-values exactly as written, use standard clinical abbreviations, and do not overstate observational findings as causal.`;
 
-function prompt(a: Article, labels: Labels): string {
+/** For historical days: the trial's common name and year, so the summary is framed as what it reported then. */
+export interface LandmarkContext {
+  name: string;
+  year: number;
+}
+
+function prompt(a: Article, labels: Labels, landmark?: LandmarkContext): string {
   const abstract = a.abstract.map((s) => (s.label ? `${s.label}: ${s.text}` : s.text)).join("\n");
   return [
+    ...(landmark
+      ? [
+          `Context: this is ${landmark.name}, a landmark trial from ${landmark.year}. Summarize what it reported at the time; later evidence is covered separately in the app.`,
+          "",
+        ]
+      : []),
     `Title: ${a.title}`,
     `Journal: ${a.journalFull || a.journal} (${a.pubDate})`,
     `Detected design: ${labels.design}`,
@@ -36,7 +53,7 @@ function prompt(a: Article, labels: Labels): string {
 
 export class ClaudeSummaryError extends Error {}
 
-export async function claudeSummary(apiKey: string, a: Article, labels: Labels): Promise<Summary> {
+export async function claudeSummary(apiKey: string, a: Article, labels: Labels, landmark?: LandmarkContext): Promise<Summary> {
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
   try {
     const response = await client.beta.messages.parse({
@@ -46,7 +63,7 @@ export async function claudeSummary(apiKey: string, a: Article, labels: Labels):
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       system: SYSTEM,
-      messages: [{ role: "user", content: prompt(a, labels) }],
+      messages: [{ role: "user", content: prompt(a, labels, landmark) }],
       output_config: { effort: "medium", format: betaZodOutputFormat(AiSummary) },
     });
     if (response.stop_reason === "refusal") throw new ClaudeSummaryError("Claude declined to summarize this abstract.");
@@ -62,6 +79,7 @@ export async function claudeSummary(apiKey: string, a: Article, labels: Labels):
       bottomLine: out.bottom_line,
       whyItMatters: out.why_it_matters,
       limitations: out.limitations,
+      practiceImplications: out.practice_implications,
       model: response.model,
       createdAt: new Date().toISOString(),
     };

@@ -1,12 +1,22 @@
 import { useRef, useState } from "react";
 import { exportData, importData, resetAll, updateSettings, useAppState } from "../lib/store";
+import type { HistoricalCadence } from "../lib/types";
+import { LANDMARKS } from "../lib/landmarks";
 import { SUBSPECIALTY_NAMES } from "../lib/taxonomy";
 import { CLAUDE_MODEL } from "../lib/config";
 import { today } from "../lib/dates";
 import { Chip } from "./Chips";
 
+const CADENCES: { id: HistoricalCadence; label: string; detail: string }[] = [
+  { id: "off", label: "Off", detail: "Every day is a recent paper." },
+  { id: "weekly", label: "Weekly", detail: "Sundays are historical days." },
+  { id: "twice", label: "Twice a week", detail: "Wednesdays and Sundays are historical days." },
+  { id: "alternate", label: "Every other day", detail: "Historical and recent days alternate." },
+];
+
 export function SettingsView() {
-  const { settings } = useAppState();
+  const { settings, entries } = useAppState();
+  const landmarksSeen = Object.values(entries).filter((e) => e.landmarkId).length;
   const [keyDraft, setKeyDraft] = useState(settings.anthropicApiKey);
   const [showKey, setShowKey] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -49,11 +59,30 @@ export function SettingsView() {
       </section>
 
       <section className="card">
+        <h2 className="section-title">Historical landmark trials</h2>
+        <p className="muted">
+          On historical days you get a landmark trial every anesthesiologist should know, with its practice implications and how it
+          has held up against later research. Other days bring a recent paper. Changes apply from the next new day.
+        </p>
+        <div className="segmented" role="radiogroup" aria-label="How often">
+          {CADENCES.map((c) => (
+            <button key={c.id} role="radio" aria-checked={settings.historicalCadence === c.id} onClick={() => updateSettings({ historicalCadence: c.id })}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <p className="muted small">
+          {CADENCES.find((c) => c.id === settings.historicalCadence)?.detail} {landmarksSeen} of {LANDMARKS.length} landmark trials covered so
+          far; once all have been covered, every day is a recent paper.
+        </p>
+      </section>
+
+      <section className="card">
         <h2 className="section-title">AI summaries (optional)</h2>
         <p className="muted">
           Without a key you get key points pulled directly from each abstract. With your own Anthropic API key, Claude also writes a
-          structured summary (question, design, findings, why it matters, limitations). That costs a few cents per article on your
-          Anthropic account. The key is stored only in this browser and sent only to api.anthropic.com. It is never included in backups.
+          structured summary (question, design, findings, why it matters, limitations, practice implications). That costs about 3 cents
+          per article on your Anthropic account. The key is stored only in this browser and sent only to api.anthropic.com. It is never included in backups.
         </p>
         <label className="toggle">
           <input
@@ -138,8 +167,8 @@ export function SettingsView() {
         <h2 className="section-title">About</h2>
         <p className="muted">
           Articles come from PubMed (NCBI E-utilities): new records from major anesthesiology and critical care journals, plus
-          relevant papers in NEJM, JAMA, The Lancet and BMJ. Each day picks one paper added to PubMed in the previous week, favouring
-          stronger study designs. Labels are assigned automatically from the title and abstract and can be imperfect. Summaries are
+          relevant papers in NEJM, JAMA, The Lancet and BMJ. Each recent day picks one paper added to PubMed in the previous week,
+          favouring stronger study designs. Historical days draw from a curated list of {LANDMARKS.length} landmark trials. Labels are assigned automatically from the title and abstract and can be imperfect. Summaries are
           for orientation only, not medical advice. Always read the source.
         </p>
       </section>

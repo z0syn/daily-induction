@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Labels } from "../lib/types";
+import type { EntryKind, Labels } from "../lib/types";
 import { hueFor } from "../lib/taxonomy";
 
 export function Chip({
@@ -83,5 +83,12 @@ export function LabelRow({ labels, compact = false }: { labels: Labels; compact?
         </>
       )}
     </div>
+  );
+}
+
+/** "Recent" (published this week) vs "Historical" (a curated landmark trial). */
+export function KindBadge({ kind }: { kind: EntryKind }) {
+  return (
+    <span className={`kind-badge kind-${kind}`}>{kind === "historical" ? "Historical" : "Recent"}</span>
   );
 }
